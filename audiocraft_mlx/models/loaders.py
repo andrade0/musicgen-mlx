@@ -248,6 +248,12 @@ def load_hf_compression_model(pretrained_id: str) -> CompressionModel:
     hf_model = HFEncodecModel.from_pretrained(pretrained_id)
     hf_model.eval()
 
+    # Move to MPS if available to avoid LSTM issues on Apple Silicon CPU
+    # PyTorch LSTM has known issues on Apple Silicon ARM64 CPU with "could not create a primitive" error
+    if torch.backends.mps.is_available():
+        hf_model = hf_model.to('mps')
+        logger.info("HF EnCodec model moved to MPS for inference")
+
     model = HFEncodecCompressionModel(hf_model)
     logger.info(
         f"Loaded HF compression model: sr={model.sample_rate}, "

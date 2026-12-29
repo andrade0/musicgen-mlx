@@ -53,7 +53,7 @@ cd musicgen-mlx
 make install
 ```
 
-This installs all dependencies (MLX, PyTorch CPU, Transformers, etc.) and puts the `musicgen-mlx` command in your PATH.
+This installs all dependencies (MLX, PyTorch, Transformers, etc.) and puts the `musicgen-mlx` command in your PATH.
 
 ### 3. Generate music
 
@@ -258,7 +258,7 @@ Installed automatically by `make install`:
 | Package | Why |
 |---------|-----|
 | `mlx` >= 0.17 | Apple's ML framework (GPU acceleration) |
-| `torch` | T5 text encoder + weight loading (CPU only) |
+| `torch` | T5 text encoder + HuggingFace EnCodec + weight loading |
 | `transformers` | HuggingFace model loading |
 | `huggingface-hub` | Model downloads |
 | `numpy` | Array operations |
@@ -266,7 +266,7 @@ Installed automatically by `make install`:
 | `omegaconf` | Model config parsing |
 | `tqdm` | Progress bars |
 
-> **Note on PyTorch**: PyTorch is only used for the T5 text encoder, stereo EnCodec, and initial weight loading. It runs on CPU — the heavy lifting (transformer + audio decoding) runs on Apple GPU through MLX. A future version may reduce or remove the PyTorch dependency.
+> **Note on PyTorch**: PyTorch is only used for the T5 text encoder, the HuggingFace EnCodec (stereo / 32 kHz models), and initial weight loading. EnCodec inference is moved to MPS when available — on Apple Silicon, PyTorch's LSTM on the CPU fails with `RuntimeError: could not create a primitive`. The heavy lifting (transformer + mono audio decoding) still runs on Apple GPU through MLX. A future version may reduce or remove the PyTorch dependency.
 
 ## Project structure
 

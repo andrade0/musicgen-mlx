@@ -26,5 +26,8 @@ musicgen-mlx = "generate:main"
 [project.urls]
 Repository = "https://github.com/andrade0/musicgen-mlx"
 
+[tool.setuptools]
+py-modules = ["generate"]
+
 [tool.setuptools.packages.find]
 include = ["audiocraft_mlx*"]
