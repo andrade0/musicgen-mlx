@@ -258,7 +258,7 @@ Installed automatically by `make install`:
 | Package | Why |
 |---------|-----|
 | `mlx` >= 0.17 | Apple's ML framework (GPU acceleration) |
-| `torch` | T5 text encoder + HuggingFace EnCodec + weight loading |
+| `torch` >= 2.16 | T5 text encoder + HuggingFace EnCodec + weight loading |
 | `transformers` | HuggingFace model loading |
 | `huggingface-hub` | Model downloads |
 | `numpy` | Array operations |

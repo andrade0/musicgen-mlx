@@ -1,6 +1,6 @@
 mlx>=0.17
 numpy
-torch
+torch>=2.16
 transformers
 huggingface-hub
 omegaconf
