@@ -173,8 +173,8 @@ class HFEncodecCompressionModel(CompressionModel):
     """Wrapper around HuggingFace Encodec (runs in PyTorch, converts at boundaries).
 
     Used for pretrained models like ``facebook/encodec_32khz`` that are only
-    available in HuggingFace format.  The model runs in PyTorch on CPU;
-    MLX ↔ torch conversion happens at encode/decode boundaries.
+    available in HuggingFace format.  The model runs in PyTorch on MPS (if
+    available) or CPU; MLX ↔ torch conversion happens at encode/decode boundaries.
     """
 
     def __init__(self, hf_model):
@@ -225,6 +225,8 @@ class HFEncodecCompressionModel(CompressionModel):
         import torch
 
         x_torch = torch.from_numpy(np.array(x, copy=False)).float()
+        # Move tensor to the same device as the model
+        x_torch = x_torch.to(self._hf_model.device)
         bandwidth_index = self._possible_num_codebooks.index(self._num_codebooks)
         bandwidth = self._hf_model.config.target_bandwidths[bandwidth_index]
 
@@ -233,6 +235,10 @@ class HFEncodecCompressionModel(CompressionModel):
 
         codes = res[0][0]  # first chunk
         scale = res[1][0] if res[1][0] is not None else None
+
+        # Move codes/scale back to CPU before converting to MLX
+        codes = codes.cpu()
+        scale = scale.cpu() if scale is not None else None
 
         codes_mx = mx.array(codes.numpy())
         scale_mx = mx.array(scale.numpy()) if scale is not None else None
@@ -244,8 +250,11 @@ class HFEncodecCompressionModel(CompressionModel):
         import torch
 
         codes_torch = torch.from_numpy(np.array(codes, copy=False)).long()
+        # Move tensor to the same device as the model
+        codes_torch = codes_torch.to(self._hf_model.device)
         if scale is not None:
-            scales = [torch.from_numpy(np.array(scale, copy=False)).float()]
+            scale_torch = torch.from_numpy(np.array(scale, copy=False)).float()
+            scales = [scale_torch.to(self._hf_model.device)]
         else:
             scales = [None]
 
@@ -253,15 +262,21 @@ class HFEncodecCompressionModel(CompressionModel):
             # HF expects [N_chunks, B, K, T]
             out = self._hf_model.decode(codes_torch[None], scales)
 
-        return mx.array(out[0].numpy())
+        # Move output back to CPU before converting to MLX
+        out = out[0].cpu()
+        return mx.array(out.numpy())
 
     def decode_latent(self, codes: mx.array) -> mx.array:
         """Decode from discrete codes to continuous latent space."""
         import torch
 
         codes_torch = torch.from_numpy(np.array(codes, copy=False)).long()
+        # Move tensor to the same device as the model
+        codes_torch = codes_torch.to(self._hf_model.device)
         with torch.no_grad():
             out = self._hf_model.quantizer.decode(codes_torch.transpose(0, 1))
+        # Move output back to CPU before converting to MLX
+        out = out.cpu()
         return mx.array(out.numpy())
 
 
